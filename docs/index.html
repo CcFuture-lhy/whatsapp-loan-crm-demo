@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoanFlow WA — Official WhatsApp Business Cloud API × Loan CRM</title>
+<style>
+  :root {
+    --bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --surface-2: #F8FAFC;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --brand: #0F4C5C;
+    --brand-light: #E6F2F4;
+    --wa: #15803D;
+    --wa-bg: #DCFCE7;
+    --warn: #B45309;
+    --warn-bg: #FEF3C7;
+    --danger: #B91C1C;
+    --danger-bg: #FEE2E2;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; font-size: 14px; }
+  .mono { font-family: "Cascadia Code", "Fira Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Top bar */
+  header {
+    background: var(--ink); color: #F8FAFC; padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid #1E293B; position: sticky; top: 0; z-index: 20;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 8px; background: var(--wa);
+    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px; flex-shrink: 0;
+  }
+  .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: #94A3B8; }
+  .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill-select {
+    background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; max-width: 100%;
+  }
+  .btn {
+    border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+  }
+  .btn-wa { background: var(--wa); color: #fff; }
+  .btn-wa:hover { background: #166534; }
+  .btn-brand { background: var(--brand); color: #fff; }
+  .btn-brand:hover { background: #0B3A47; }
+  .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); }
+
+  /* Tabs */
+  .nav-tabs {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; gap: 4px; overflow-x: auto;
+  }
+  .tab-btn {
+    background: none; border: none; border-bottom: 2px solid transparent; padding: 11px 14px;
+    font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--brand); border-bottom-color: var(--brand); }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 16px 20px 32px; }
+
+  /* KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .kpi-val { font-size: 24px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .kpi-meta { font-size: 12px; color: var(--wa); margin-top: 2px; font-weight: 600; }
+
+  /* Main Workspace */
+  .workspace { display: grid; grid-template-columns: 340px minmax(0, 1fr) 310px; gap: 16px; align-items: start; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .panel-head {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface-2);
+  }
+  .panel-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+
+  /* Lead List */
+  .filter-bar { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .input-field {
+    width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+    font-size: 13px; background: #fff; color: var(--ink);
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--border); background: #fff; color: var(--ink-2); border-radius: 999px;
+    padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .lead-list { max-height: 540px; overflow-y: auto; }
+  .lead-item {
+    padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s;
+  }
+  .lead-item:hover { background: #F8FAFC; }
+  .lead-item.selected { background: var(--brand-light); border-left: 3px solid var(--brand); padding-left: 11px; }
+  .lead-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .lead-name { font-weight: 700; font-size: 13.5px; color: var(--ink); }
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  }
+  .b-unassigned { background: var(--warn-bg); color: var(--warn); }
+  .b-assigned { background: var(--wa-bg); color: var(--wa); }
+  .b-expired { background: var(--danger-bg); color: var(--danger); }
+  .b-desk { background: #E2E8F0; color: var(--ink-2); }
+  .lead-sub { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .lead-preview { font-size: 12px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Chat / Unified Timeline */
+  .chat-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .window-banner {
+    padding: 8px 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .window-open { background: var(--wa-bg); color: #166534; }
+  .window-closed { background: var(--warn-bg); color: #92400E; }
+  .timeline {
+    padding: 16px; background: #EFECE6; min-height: 360px; max-height: 440px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 13px; box-shadow: 0 1px 1px rgba(0,0,0,0.06); }
+  .msg.inbound { align-self: flex-start; background: #FFFFFF; border-top-left-radius: 2px; }
+  .msg.outbound { align-self: flex-end; background: #D9FDD3; border-top-right-radius: 2px; }
+  .msg.system { align-self: center; background: #E2E8F0; color: var(--ink-2); font-size: 11.5px; padding: 4px 10px; border-radius: 999px; max-width: 95%; }
+  .msg-meta { font-size: 10.5px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; gap: 10px; }
+  .composer { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+  .composer-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .composer textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-family: inherit; font-size: 13px; resize: vertical; min-height: 56px;
+  }
+
+  /* Right Inspector */
+  .inspector-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kv { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .kv-k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  .kv-v { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .assign-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .rep-bar { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .bar-track { height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+  .audit-log { font-size: 11.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+  .audit-row { padding: 6px 8px; background: var(--surface-2); border-radius: 6px; border-left: 2px solid var(--brand); }
+
+  /* Architecture & Multi-Number Views */
+  .section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .code-block {
+    background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 14px; font-size: 12px;
+    overflow-x: auto; line-height: 1.55;
+  }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  .data-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+  .data-table td.num, .data-table th.num { text-align: right; }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: var(--ink); color: #fff;
+    padding: 10px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.22); z-index: 50; display: none; max-width: 360px;
+  }
+
+  @media (max-width: 1120px) {
+    .workspace { grid-template-columns: 300px minmax(0, 1fr); }
+    .right-panel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 780px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .section-grid { grid-template-columns: minmax(0, 1fr); }
+    header { padding: 10px 12px; }
+    .container { padding: 12px; }
+    .nav-tabs { padding: 0 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-wrap">
+    <div class="brand-mark">WA</div>
+    <div>
+      <div class="brand-title">LoanFlow CRM × WhatsApp Business Cloud API</div>
+      <div class="brand-sub">Python FastAPI Bridge · Multi-WABA · 100–200 Sales Users · Live Interactive Prototype</div>
+    </div>
+  </div>
+  <div class="header-controls">
+    <select id="roleSelect" class="pill-select" aria-label="Switch CRM Role">
+      <option value="team_leader">Role: Team Leader — Priya Nair (Manual Assign)</option>
+      <option value="sales_executive">Role: Sales Exec — Arjun Mehta (Assigned Only)</option>
+      <option value="admin">Role: Admin — Karthik Rao (Multi-WABA & Webhook)</option>
+    </select>
+    <select id="wabaFilter" class="pill-select" aria-label="Filter WhatsApp Number">
+      <option value="all">All WABA Numbers (2 Active)</option>
+      <option value="waba_personal_01">Personal Loan Desk (+91 80412 01100)</option>
+      <option value="waba_msme_02">MSME Business Desk (+91 80412 02200)</option>
+    </select>
+    <button class="btn btn-wa" id="simWebhookBtn">+ Simulate Inbound Lead</button>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" data-tab="inbox">1. Unified Lead Inbox & Assignment</button>
+  <button class="tab-btn" data-tab="waba">2. Multi-Number WABA & Team Load (180 Agents)</button>
+  <button class="tab-btn" data-tab="arch">3. Python FastAPI & Webhook Architecture</button>
+</nav>
+
+<main class="container">
+  <!-- KPI Strip -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Active Loan Leads</div>
+      <div class="kpi-val tnum" id="kpiTotal">0</div>
+      <div class="kpi-meta" id="kpiUnassigned">0 awaiting TL assignment</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pipeline Loan Value</div>
+      <div class="kpi-val tnum" id="kpiPipeline">₹0 L</div>
+      <div class="kpi-meta">Synced from WhatsApp Qualification</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">24h Open Windows</div>
+      <div class="kpi-val tnum" id="kpiWindows">0</div>
+      <div class="kpi-meta">Auto-enforces Meta templates past 24h</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Webhook Health (Python)</div>
+      <div class="kpi-val tnum">99.98%</div>
+      <div class="kpi-meta">HMAC-SHA256 + wamid Idempotent</div>
+    </div>
+  </section>
+
+  <!-- TAB 1: Unified Inbox -->
+  <section id="tab-inbox" class="workspace">
+    <!-- Left: Queue -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">WhatsApp Lead Queue</span>
+        <span class="badge b-desk tnum" id="queueCount">0 leads</span>
+      </div>
+      <div class="filter-bar">
+        <input id="searchInput" class="input-field" type="text" placeholder="Search name, phone, loan ID...">
+        <div class="chip-row" id="stageChips">
+          <button class="chip active" data-stage="all">All</button>
+          <button class="chip" data-stage="unassigned">Unassigned</button>
+          <button class="chip" data-stage="assigned">Assigned</button>
+          <button class="chip" data-stage="followup">Follow-up Due</button>
+        </div>
+      </div>
+      <div class="lead-list" id="leadList"></div>
+    </div>
+
+    <!-- Center: Conversation & Unified CRM Timeline -->
+    <div class="panel">
+      <div class="chat-head">
+        <div>
+          <div style="font-weight:800;font-size:15px;" id="chatName">Select a Lead</div>
+          <div class="mono" style="font-size:12px;color:var(--muted);" id="chatMeta">—</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="chatBadges"></div>
+      </div>
+      <div class="window-banner window-open" id="windowBanner">
+        <span id="windowText">24h Customer-Care Window Active — Free-form replies permitted.</span>
+        <span class="mono" style="font-size:11px;" id="wabaRouteBadge">WABA: —</span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="composer">
+        <div class="composer-row">
+          <select id="templateSelect" class="input-field" style="max-width:300px;font-size:12px;">
+            <option value="">Free-form Session Reply (within 24h window)</option>
+            <option value="loan_kyc_docs_v2">Template: loan_kyc_docs_v2 (Approved Utility)</option>
+            <option value="loan_preapproval_offer">Template: loan_preapproval_offer (Approved)</option>
+            <option value="loan_followup_reminder">Template: loan_followup_reminder (Approved Utility)</option>
+          </select>
+          <button class="btn btn-ghost" id="toggleWindowBtn" title="Test 24h window expiry guard">Toggle 24h Expiry Test</button>
+        </div>
+        <textarea id="msgInput" placeholder="Type WhatsApp message to send via Meta Cloud API (logged automatically to CRM interaction history)..."></textarea>
+        <div class="composer-row" style="justify-content:space-between;">
+          <span style="font-size:11.5px;color:var(--muted);" id="rbacHint">Permissions synced with active role.</span>
+          <button class="btn btn-wa" id="sendMsgBtn">Send via WhatsApp Cloud API</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Qualification & Manual TL Assignment -->
+    <div class="panel right-panel">
+      <div class="panel-head">
+        <span class="panel-title">CRM Qualification & Assignment</span>
+      </div>
+      <div class="inspector-body">
+        <div class="kv-grid" id="qualGrid"></div>
+
+        <div class="assign-box">
+          <div style="font-weight:700;font-size:12.5px;">Manual Team-Leader Lead Assignment</div>
+          <div style="font-size:11.5px;color:var(--muted);" id="assignRuleNote">Team Leaders manually route qualified leads to Sales Executives with full audit trail.</div>
+          <select id="execSelect" class="input-field" style="font-size:12.5px;"></select>
+          <input id="assignNote" class="input-field" type="text" placeholder="Handoff note (e.g. Salaried ₹1.2L/mo, call by 5 PM)">
+          <button class="btn btn-brand" id="assignBtn" style="width:100%;justify-content:center;">Assign Lead to Sales Executive</button>
+        </div>
+
+        <div class="assign-box">
+          <div style="font-weight:700;font-size:12.5px;">Schedule Follow-Up Reminder</div>
+          <div style="display:flex;gap:6px;">
+            <select id="followupPreset" class="input-field" style="font-size:12px;">
+              <option value="Today 5:00 PM">Today 5:00 PM</option>
+              <option value="Tomorrow 10:30 AM">Tomorrow 10:30 AM</option>
+              <option value="In 48 Hours (KYC Check)">In 48 Hours (KYC Check)</option>
+            </select>
+            <button class="btn btn-ghost" id="saveFollowupBtn">Save</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:700;font-size:12px;margin-bottom:6px;color:var(--muted);text-transform:uppercase;">Assignment & Webhook Audit Log</div>
+          <div class="audit-log" id="auditLog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Multi-Number & Team Load -->
+  <section id="tab-waba" class="hidden">
+    <div class="section-grid">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Approved WhatsApp Business Numbers (Multi-WABA Routing)</span></div>
+        <div style="padding:14px;overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Phone Number ID</th><th>Display Number</th><th>Loan Desk Route</th><th class="num">Quality</th><th class="num">Daily Limit</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">waba_personal_01</td><td class="mono">+91 80412 01100</td><td>Personal Loan Desk</td><td class="num"><span class="badge b-assigned">GREEN</span></td><td class="num tnum">100,000 / day</td></tr>
+              <tr><td class="mono">waba_msme_02</td><td class="mono">+91 80412 02200</td><td>MSME Business Loan</td><td class="num"><span class="badge b-assigned">GREEN</span></td><td class="num tnum">100,000 / day</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px;">Each incoming webhook carries <code class="mono">metadata.phone_number_id</code>. Our Python service routes conversations, approved templates, and outbound replies strictly through the originating WABA number so customer threads never fragment.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Sales Team Workload Balancer (180 Active CRM Users)</span></div>
+        <div style="padding:14px;display:flex;flex-direction:column;gap:12px;" id="teamLoadBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Architecture -->
+  <section id="tab-arch" class="hidden">
+    <div class="section-grid">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Python FastAPI Backend Endpoints (Included in GitHub Repo)</span></div>
+        <div style="padding:14px;">
+<pre class="code-block mono">GET  /webhooks/whatsapp              # Meta hub.challenge verification
+POST /webhooks/whatsapp              # X-Hub-Signature-256 HMAC + Redis/Celery enqueue
+POST /api/v1/leads/{id}/assign       # RBAC: Team Leader / Admin manual assignment
+POST /api/v1/messages/send           # Enforces 24h window -> Graph API v21.0 dispatch
+GET  /api/v1/leads/{id}/timeline     # Unified chronological CRM interaction history
+GET  /api/v1/waba/numbers            # Multi-number phone_number_id registry & health</pre>
+          <p style="font-size:12.5px;color:var(--ink-2);margin-top:10px;">
+            <strong>Built for 100–200 concurrent agents:</strong> Inbound webhooks return HTTP <code class="mono">200 OK</code> in &lt;40ms after HMAC verification and enqueue into Redis/Celery workers. Every Meta message is deduplicated on <code class="mono">wamid</code> (idempotent retries) and persisted to PostgreSQL with row-level assignment locks so two Team Leaders never double-assign a lead.
+          </p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Latest Live Webhook Payload Captured</span></div>
+        <div style="padding:14px;">
+<pre class="code-block mono" id="lastWebhookJson">{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "changes": [{
+      "value": {
+        "metadata": { "phone_number_id": "waba_personal_01" },
+        "contacts": [{ "wa_id": "919845011223", "profile": { "name": "Rohan Deshmukh" } }],
+        "messages": [{ "id": "wamid.HBgMOTE5ODQ1MDExMjIz...", "type": "text", "text": { "body": "Hi, looking for ₹6L personal loan, salaried in Bengaluru" } }]
+      }
+    }]
+  }]
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EXECS = [
+  { id: "exec_arjun", name: "Arjun Mehta", team: "Bengaluru South", active: 14, cap: 25, conv: "28%" },
+  { id: "exec_kavya", name: "Kavya Rao", team: "Bengaluru South", active: 11, cap: 25, conv: "31%" },
+  { id: "exec_siddharth", name: "Siddharth Verma", team: "MSME Desk", active: 19, cap: 25, conv: "24%" },
+  { id: "exec_ananya", name: "Ananya Nair", team: "Bengaluru North", active: 9, cap: 25, conv: "33%" }
+];
+
+const TEMPLATES = {
+  loan_kyc_docs_v2: "Hello {{name}}, to fast-track your {{product}} (₹{{amount}}L), please upload PAN + last 3 months salary slips here.",
+  loan_preapproval_offer: "Good news {{name}}! You are pre-qualified for up to ₹{{amount}}L at 10.75% p.a. Reply YES for instant sanction call.",
+  loan_followup_reminder: "Hi {{name}}, following up on your Loan CRM application #{{id}}. Reply with a convenient time for a 2-min verification call."
+};
+
+let state = {
+  role: "team_leader",
+  wabaFilter: "all",
+  stageFilter: "all",
+  search: "",
+  selectedId: "LN-84A12F",
+  leads: [
+    {
+      id: "LN-84A12F", name: "Rohan Deshmukh", phone: "+91 98450 11223",
+      wabaId: "waba_personal_01", wabaDisplay: "+91 80412 01100",
+      product: "Personal Loan", amountL: 6.5, income: "₹1.15L/mo (Salaried)", cibil: "765",
+      city: "Bengaluru", assignedTo: null, assignedBy: null, in24h: true, followup: "Needs Assignment",
+      messages: [
+        { dir: "inbound", text: "Hi, I saw your ad for instant personal loans. Need ₹6.5L for home renovation.", time: "10:12 AM", status: "received", type: "text" },
+        { dir: "outbound", text: "Welcome to LoanFlow! Could you share your monthly income & employment type so we can pre-qualify you?", time: "10:12 AM", status: "read", type: "interactive", actor: "Auto-Qualifier Bot" },
+        { dir: "inbound", text: "Salaried at Infosys Bengaluru, ₹1.15L net/month, CIBIL around 765.", time: "10:14 AM", status: "received", type: "text" }
+      ]
+    },
+    {
+      id: "LN-91C40B", name: "Sneha Iyer (Iyer Packaging)", phone: "+91 98802 44190",
+      wabaId: "waba_msme_02", wabaDisplay: "+91 80412 02200",
+      product: "MSME Business Loan", amountL: 22.0, income: "₹1.8Cr Turnover (GST)", cibil: "742",
+      city: "Bengaluru", assignedTo: "exec_arjun", assignedBy: "Priya Nair (TL)", in24h: true, followup: "Today 5:00 PM",
+      messages: [
+        { dir: "inbound", text: "Looking for ₹22L working capital facility. 4 years GST vintage in Peenya.", time: "09:30 AM", status: "received", type: "text" },
+        { dir: "system", text: "Assigned manually to Arjun Mehta by Team Leader Priya Nair" },
+        { dir: "outbound", text: "Hi Sneha, Arjun here from the MSME Desk. Your 4-yr GST vintage qualifies for our Express Working Capital line. Sharing the checklist now.", time: "09:41 AM", status: "read", type: "text", actor: "Arjun Mehta" }
+      ]
+    },
+    {
+      id: "LN-52E09D", name: "Vikram Kulkarni", phone: "+91 97410 88211",
+      wabaId: "waba_personal_01", wabaDisplay: "+91 80412 01100",
+      product: "Personal Loan", amountL: 4.0, income: "₹78K/mo (Salaried)", cibil: "720",
+      city: "Mysuru", assignedTo: "exec_arjun", assignedBy: "Priya Nair (TL)", in24h: false, followup: "Overdue — Template Needed",
+      messages: [
+        { dir: "inbound", text: "Can I get ₹4L personal loan with 36-month tenure?", time: "Yesterday 8:10 AM", status: "received", type: "text" },
+        { dir: "outbound", text: "Yes Vikram, EMI would be ~₹13,100/mo. Please share PAN for soft check.", time: "Yesterday 8:25 AM", status: "delivered", type: "text", actor: "Arjun Mehta" }
+      ]
+    },
+    {
+      id: "LN-77B31E", name: "Meera Nair", phone: "+91 99001 66712",
+      wabaId: "waba_msme_02", wabaDisplay: "+91 80412 02200",
+      product: "MSME Business Loan", amountL: 15.0, income: "₹95L Turnover (3 yrs)", cibil: "780",
+      city: "Bengaluru", assignedTo: null, assignedBy: null, in24h: true, followup: "Needs Assignment",
+      messages: [
+        { dir: "inbound", text: "Need ₹15L machinery loan for our textile unit. Already have audited ITRs.", time: "10:26 AM", status: "received", type: "text" }
+      ]
+    }
+  ],
+  audit: [
+    "10:26 AM · Webhook POST verified (HMAC OK, wamid deduped) -> Lead LN-77B31E created",
+    "09:38 AM · TL Priya Nair manually assigned LN-91C40B -> Arjun Mehta",
+    "09:30 AM · Multi-WABA route waba_msme_02 -> MSME Business Loan desk"
+  ]
+};
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window._t); window._t = setTimeout(() => el.style.display = "none", 3200);
+}
+
+function visibleLeads() {
+  return state.leads.filter(l => {
+    if (state.role === "sales_executive" && l.assignedTo !== "exec_arjun") return false;
+    if (state.wabaFilter !== "all" && l.wabaId !== state.wabaFilter) return false;
+    if (state.stageFilter === "unassigned" && l.assignedTo) return false;
+    if (state.stageFilter === "assigned" && !l.assignedTo) return false;
+    if (state.stageFilter === "followup" && !l.followup.toLowerCase().includes("today") && !l.followup.toLowerCase().includes("overdue")) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      return l.name.toLowerCase().includes(q) || l.phone.includes(q) || l.id.toLowerCase().includes(q);
+    }
+    return true;
+  });
+}
+
+function render() {
+  const leads = visibleLeads();
+  if (!leads.find(l => l.id === state.selectedId) && leads.length) state.selectedId = leads[0].id;
+  const active = leads.find(l => l.id === state.selectedId) || null;
+
+  // KPIs
+  const totalUnassigned = state.leads.filter(l => !l.assignedTo).length;
+  const pipeSum = state.leads.reduce((s, l) => s + l.amountL, 0);
+  const openWin = state.leads.filter(l => l.in24h).length;
+  document.getElementById("kpiTotal").textContent = state.leads.length;
+  document.getElementById("kpiUnassigned").textContent = `${totalUnassigned} awaiting TL assignment`;
+  document.getElementById("kpiPipeline").textContent = `₹${pipeSum.toFixed(1)} L`;
+  document.getElementById("kpiWindows").textContent = `${openWin} / ${state.leads.length}`;
+  document.getElementById("queueCount").textContent = `${leads.length} leads`;
+
+  // Lead List
+  const listEl = document.getElementById("leadList");
+  listEl.innerHTML = leads.length ? leads.map(l => {
+    const rep = EXECS.find(e => e.id === l.assignedTo);
+    const lastMsg = l.messages[l.messages.length - 1]?.text || "";
+    return `
+      <div class="lead-item ${l.id === state.selectedId ? 'selected' : ''}" data-id="${l.id}">
+        <div class="lead-top">
+          <span class="lead-name">${l.name}</span>
+          <span class="badge ${l.assignedTo ? 'b-assigned' : 'b-unassigned'}">${l.assignedTo ? rep.name.split(' ')[0] : 'Unassigned'}</span>
+        </div>
+        <div class="lead-sub">
+          <span class="mono">${l.id} · ₹${l.amountL}L</span>
+          <span>${l.product}</span>
+        </div>
+        <div class="lead-preview">${lastMsg}</div>
+      </div>`;
+  }).join("") : `<div style="padding:20px;color:var(--muted);text-align:center;">No leads match current filter/role.</div>`;
+
+  listEl.querySelectorAll(".lead-item").forEach(el => {
+    el.addEventListener("click", () => { state.selectedId = el.dataset.id; render(); });
+  });
+
+  // Exec dropdown
+  const execSel = document.getElementById("execSelect");
+  execSel.innerHTML = EXECS.map(e => `<option value="${e.id}">${e.name} (${e.active}/${e.cap} active · ${e.conv} conv)</option>`).join("");
+
+  // Active lead pane
+  if (active) {
+    const rep = EXECS.find(e => e.id === active.assignedTo);
+    document.getElementById("chatName").textContent = `${active.name} (${active.id})`;
+    document.getElementById("chatMeta").textContent = `${active.phone} · ${active.city} · ${active.product}`;
+    document.getElementById("chatBadges").innerHTML = `
+      <span class="badge ${active.assignedTo ? 'b-assigned' : 'b-unassigned'}">${active.assignedTo ? 'Assigned: ' + rep.name : 'Unassigned Queue'}</span>
+      <span class="badge ${active.in24h ? 'b-assigned' : 'b-expired'}">${active.in24h ? '24h Window Open' : '24h Expired (Template Only)'}</span>
+    `;
+    const banner = document.getElementById("windowBanner");
+    banner.className = `window-banner ${active.in24h ? 'window-open' : 'window-closed'}`;
+    document.getElementById("windowText").textContent = active.in24h
+      ? "24h Meta Customer-Care Window Open — Free-form replies & templates permitted."
+      : "24h Window Expired — Python backend enforces Approved Meta Template Messages only.";
+    document.getElementById("wabaRouteBadge").textContent = `WABA: ${active.wabaDisplay}`;
+
+    const tlEl = document.getElementById("timeline");
+    tlEl.innerHTML = active.messages.map(m => {
+      if (m.dir === "system") return `<div class="msg system">${m.text}</div>`;
+      const ticks = m.dir === "outbound" ? (m.status === "read" ? "✓✓ Read" : m.status === "delivered" ? "✓✓ Delivered" : "✓ Sent") : "Inbound Webhook";
+      return `
+        <div class="msg ${m.dir}">
+          <div>${m.text}</div>
+          <div class="msg-meta">
+            <span>${m.actor ? m.actor + ' · ' : ''}${m.type === 'template' ? 'Meta Template' : m.type}</span>
+            <span class="mono">${m.time} · ${ticks}</span>
+          </div>
+        </div>`;
+    }).join("");
+    tlEl.scrollTop = tlEl.scrollHeight;
+
+    document.getElementById("qualGrid").innerHTML = `
+      <div class="kv"><div class="kv-k">Loan Ask</div><div class="kv-v tnum">₹${active.amountL} Lakhs</div></div>
+      <div class="kv"><div class="kv-k">CIBIL Band</div><div class="kv-v tnum">${active.cibil}</div></div>
+      <div class="kv"><div class="kv-k">Income / Rev</div><div class="kv-v">${active.income}</div></div>
+      <div class="kv"><div class="kv-k">Follow-Up</div><div class="kv-v">${active.followup}</div></div>
+    `;
+
+    const canAssign = state.role === "team_leader" || state.role === "admin";
+    document.getElementById("assignBtn").disabled = !canAssign;
+    document.getElementById("assignBtn").style.opacity = canAssign ? "1" : "0.45";
+    document.getElementById("assignRuleNote").textContent = canAssign
+      ? "Manual assignment enabled for your role. Logged in PostgreSQL assignment_audit."
+      : "Locked: Only Team Leaders or Admins can assign leads (RBAC enforced).";
+    document.getElementById("rbacHint").textContent = state.role === "sales_executive"
+      ? "Sales Executive View: restricted strictly to leads assigned to Arjun Mehta."
+      : "Supervisory View: full CRM timeline & manual lead routing unlocked.";
+  }
+
+  // Audit & Team load
+  document.getElementById("auditLog").innerHTML = state.audit.map(a => `<div class="audit-row">${a}</div>`).join("");
+  document.getElementById("teamLoadBars").innerHTML = EXECS.map(e => {
+    const pct = Math.round((e.active / e.cap) * 100);
+    return `
+      <div class="rep-bar">
+        <div style="display:flex;justify-content:space-between;">
+          <strong>${e.name} <span style="color:var(--muted);font-weight:500;">(${e.team})</span></strong>
+          <span class="mono">${e.active}/${e.cap} leads · ${e.conv} conv</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+  }).join("");
+}
+
+// Events
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["inbox", "waba", "arch"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+  });
+});
+
+document.getElementById("roleSelect").addEventListener("change", e => { state.role = e.target.value; render(); toast("Switched CRM Role: " + e.target.options[e.target.selectedIndex].text); });
+document.getElementById("wabaFilter").addEventListener("change", e => { state.wabaFilter = e.target.value; render(); });
+document.getElementById("searchInput").addEventListener("input", e => { state.search = e.target.value; render(); });
+document.querySelectorAll("#stageChips .chip").forEach(ch => {
+  ch.addEventListener("click", () => {
+    document.querySelectorAll("#stageChips .chip").forEach(c => c.classList.remove("active"));
+    ch.classList.add("active"); state.stageFilter = ch.dataset.stage; render();
+  });
+});
+
+document.getElementById("templateSelect").addEventListener("change", e => {
+  const lead = state.leads.find(l => l.id === state.selectedId);
+  if (!lead || !e.target.value) return;
+  document.getElementById("msgInput").value = TEMPLATES[e.target.value]
+    .replace("{{name}}", lead.name.split(" ")[0])
+    .replace("{{product}}", lead.product)
+    .replace("{{amount}}", lead.amountL)
+    .replace("{{id}}", lead.id);
+});
+
+document.getElementById("toggleWindowBtn").addEventListener("click", () => {
+  const lead = state.leads.find(l => l.id === state.selectedId);
+  if (!lead) return;
+  lead.in24h = !lead.in24h;
+  render();
+  toast(lead.in24h ? "24h window re-opened (customer replied)" : "Simulated 24h expiry: free-form blocked, template required");
+});
+
+document.getElementById("sendMsgBtn").addEventListener("click", () => {
+  const lead = state.leads.find(l => l.id === state.selectedId);
+  const text = document.getElementById("msgInput").value.trim();
+  const tpl = document.getElementById("templateSelect").value;
+  if (!lead || !text) return toast("Enter a message or pick an approved template.");
+  if (!lead.in24h && !tpl) return toast("Blocked by Python 24h Guard: select an Approved Meta Template above!");
+  const actorLabel = state.role === "sales_executive" ? "Arjun Mehta" : state.role === "team_leader" ? "Priya Nair (TL)" : "Karthik Rao (Admin)";
+  lead.messages.push({ dir: "outbound", text, time: "Just now", status: "delivered", type: tpl ? "template" : "text", actor: actorLabel });
+  state.audit.unshift(`Just now · Sent ${tpl ? 'template ' + tpl : 'session msg'} to ${lead.id} via ${lead.wabaId}`);
+  document.getElementById("msgInput").value = "";
+  render();
+  toast("Dispatched via Meta Graph API & logged to unified CRM timeline.");
+});
+
+document.getElementById("assignBtn").addEventListener("click", () => {
+  if (state.role === "sales_executive") return toast("RBAC Denied: Only Team Leaders/Admins can assign leads.");
+  const lead = state.leads.find(l => l.id === state.selectedId);
+  const execId = document.getElementById("execSelect").value;
+  const note = document.getElementById("assignNote").value.trim();
+  const rep = EXECS.find(e => e.id === execId);
+  if (!lead || !rep) return;
+  lead.assignedTo = rep.id; lead.assignedBy = "Priya Nair (TL)"; rep.active += 1;
+  lead.followup = "Today 5:00 PM";
+  lead.messages.push({ dir: "system", text: `Manually assigned to ${rep.name} by Priya Nair (TL)${note ? ' — ' + note : ''}` });
+  state.audit.unshift(`Just now · Assigned ${lead.id} -> ${rep.name} (audit persisted)`);
+  document.getElementById("assignNote").value = "";
+  render();
+  toast(`Assigned ${lead.name} to ${rep.name}`);
+});
+
+document.getElementById("saveFollowupBtn").addEventListener("click", () => {
+  const lead = state.leads.find(l => l.id === state.selectedId);
+  if (!lead) return;
+  lead.followup = document.getElementById("followupPreset").value;
+  state.audit.unshift(`Just now · Follow-up reminder set for ${lead.id}: ${lead.followup}`);
+  render(); toast("Follow-up scheduled in CRM.");
+});
+
+let simCount = 1;
+document.getElementById("simWebhookBtn").addEventListener("click", () => {
+  const isMsme = simCount % 2 === 0;
+  const id = `LN-SIM${100 + simCount}`;
+  const name = isMsme ? `Deepak Traders #${simCount}` : `Karthik Menon #${simCount}`;
+  const phone = `+91 98451 ${20000 + simCount * 137}`;
+  const text = isMsme ? "Hi, need ₹18L MSME working capital loan. 3 yrs GST active." : "Hello, need ₹7.5L salaried personal loan in Bengaluru.";
+  const wabaId = isMsme ? "waba_msme_02" : "waba_personal_01";
+  const lead = {
+    id, name, phone, wabaId,
+    wabaDisplay: isMsme ? "+91 80412 02200" : "+91 80412 01100",
+    product: isMsme ? "MSME Business Loan" : "Personal Loan",
+    amountL: isMsme ? 18.0 : 7.5,
+    income: isMsme ? "₹1.4Cr Turnover" : "₹1.05L/mo (Salaried)",
+    cibil: isMsme ? "755" : "772", city: "Bengaluru",
+    assignedTo: null, assignedBy: null, in24h: true, followup: "Needs Assignment",
+    messages: [{ dir: "inbound", text, time: "Just now", status: "received", type: "text" }]
+  };
+  state.leads.unshift(lead);
+  state.selectedId = id;
+  if (state.role === "sales_executive") state.role = "team_leader", document.getElementById("roleSelect").value = "team_leader";
+  state.audit.unshift(`Just now · POST /webhooks/whatsapp (HMAC-SHA256 OK) -> Created ${id}`);
+  document.getElementById("lastWebhookJson").textContent = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ value: { metadata: { phone_number_id: wabaId }, contacts: [{ wa_id: phone.replace(/\D/g,""), profile: { name } }], messages: [{ id: `wamid.live.${simCount}9a8f`, type: "text", text: { body: text } }] } }] }]
+  }, null, 2);
+  simCount++;
+  render();
+  toast(`Inbound Webhook ingested! New lead ${id} queued for Team Leader.`);
+});
+
+render();
+</script>
+</body>
+</html>
